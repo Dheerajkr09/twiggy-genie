@@ -3,10 +3,15 @@
 .env.*
 !.env.example
 
-# IDE & local build guides (keep .junie/ tracked if present)
+# IDE & local build guides / daily walkthrough notes (local only)
 .idea/
+.junie/
 TWIGGY_GENIE_SPEC.md
 BUILD_PLAN_3DAYS.md
+day_one.md
+day_two.md
+day_three.md
+day *.md
 
 # Python
 __pycache__/

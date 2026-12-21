@@ -16,6 +16,6 @@ Seed data (`restaurants.json`, `dishes.json`, `intents.json`, CSVs) is included 
 ## Project Status (Day 1 Setup)
 - [x] Official `twiggy_genie_v1` dataset imported and verified
 - [x] Repository initialized with secret-safe `.gitignore` & `.env.example`
-- [ ] Phase 1: Auth (`/api/eval/token`), Database Seeder & Commerce API
+- [x] Phase 1: Auth (`/api/eval/token`), Database Seeder, Code Guardrails & Commerce API (`18/18` pytest checks passing)
 - [ ] Phase 2: Remote `/mcp` Server, Guardrails, Genie Agent & Web UI
 - [ ] Phase 3: Reproducible Evals (`25–40` intents), Bonus Features & Live Deployment

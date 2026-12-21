@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg[binary]
+pydantic
+pydantic-settings
+python-dotenv
+bcrypt
+pyjwt
+mcp
+google-genai
+pytest
+httpx
