@@ -1,0 +1,25 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# IDE & local build guides (keep .junie/ tracked if present)
+.idea/
+TWIGGY_GENIE_SPEC.md
+BUILD_PLAN_3DAYS.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+.DS_Store
