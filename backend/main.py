@@ -13,9 +13,25 @@ from backend.mcp_server import mcp_server, current_user_id
 from mcp.server.transport_security import TransportSecuritySettings
 import jwt
 from backend.config import settings
+from sqlalchemy import text, inspect
 
 # Create tables
 Base.metadata.create_all(bind=engine)
+
+def migrate_db():
+    # Simple idempotent migration to add 'name' column to 'users' table
+    with engine.connect() as conn:
+        try:
+            inspector = inspect(engine)
+            columns = [col["name"] for col in inspector.get_columns("users")]
+            if "name" not in columns:
+                conn.execute(text("ALTER TABLE users ADD COLUMN name VARCHAR"))
+                conn.commit()
+                print("Migration: Added 'name' column to 'users' table.")
+        except Exception as e:
+            print(f"Migration warning: {e}")
+
+migrate_db()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

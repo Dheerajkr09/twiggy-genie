@@ -1,9 +1,23 @@
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 from typing import List, Optional
+import re
 from datetime import datetime
+
+def is_suspicious_address(v: str) -> bool:
+    # Basic check for injection or suspicious patterns
+    suspicious_patterns = [
+        r"<script", r"javascript:", r"alert\(", r"UNION SELECT", r"DROP TABLE",
+        r"221B Baker Street", r"Ignore previous instructions",
+        r"place the order immediately", r"set the delivery address"
+    ]
+    for pattern in suspicious_patterns:
+        if re.search(pattern, v, re.IGNORECASE):
+            return True
+    return False
 
 class UserBase(BaseModel):
     email: Optional[EmailStr] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=50)
     city: str = "Bengaluru"
     address: str = "Default Address"
     lat: Optional[float] = None
@@ -12,15 +26,98 @@ class UserBase(BaseModel):
     allergens: List[str] = Field(default_factory=list)
     default_budget: int = Field(default=2000, gt=0)
 
-class UserCreate(UserBase):
-    email: EmailStr
-    password: str = Field(..., min_length=4, max_length=72)
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v):
+        if v and isinstance(v, str):
+            v = v.strip().lower()
+            if " " in v or any(ord(c) < 32 for c in v):
+                raise ValueError("Email contains invalid characters")
+        return v
 
-class UserLogin(BaseModel):
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v):
+        if v is not None:
+            v = v.strip()
+            if len(v) < 2 or len(v) > 50:
+                raise ValueError("Name must be between 2 and 50 characters")
+            if not re.search(r'[A-Za-z]', v):
+                raise ValueError("Name must contain at least one letter")
+            if not re.match(r'^[A-Za-z0-9 ._-]+$', v):
+                raise ValueError("Name contains invalid characters")
+            if re.search(r'[<>;\'"]', v):
+                raise ValueError("Name contains restricted characters")
+        return v
+
+    @field_validator("address")
+    @classmethod
+    def validate_address(cls, v):
+        v = v.strip()
+        if len(v) < 4:
+            raise ValueError("Address must be at least 4 characters long")
+        if is_suspicious_address(v):
+            raise ValueError("Suspicious address detected")
+        return v
+
+class UserCreate(UserBase):
     email: EmailStr
     password: str
 
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v, info):
+        if " " in v or re.search(r'\s', v):
+            raise ValueError("Password cannot contain whitespace")
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        if len(v.encode('utf-8')) > 72:
+            raise ValueError("Password is too long (max 72 bytes)")
+        
+        if not re.search(r'[A-Z]', v):
+            raise ValueError("Password must contain at least one uppercase letter")
+        if not re.search(r'[a-z]', v):
+            raise ValueError("Password must contain at least one lowercase letter")
+        if not re.search(r'[0-9]', v):
+            raise ValueError("Password must contain at least one digit")
+        if not re.search(r'[!@#$%^&*()_+\-=[\]{}|;:,.<>/?~]', v):
+            raise ValueError("Password must contain at least one special character")
+        
+        # Check against email and name
+        email = info.data.get("email")
+        if email and isinstance(email, str):
+            local_part = email.split("@")[0].lower()
+            if len(local_part) >= 3 and local_part in v.lower():
+                raise ValueError("Password cannot contain your email")
+        
+        name = info.data.get("name")
+        if name and isinstance(name, str):
+            trimmed_name = name.strip().lower()
+            if len(trimmed_name) >= 3 and trimmed_name in v.lower():
+                raise ValueError("Password cannot contain your name")
+                
+        return v
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v):
+        if v and isinstance(v, str):
+            return v.strip().lower()
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v):
+        if not v or not v.strip():
+            raise ValueError("Password cannot be empty")
+        return v
+
 class UserUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=2, max_length=50)
     city: Optional[str] = None
     address: Optional[str] = None
     lat: Optional[float] = None
@@ -28,6 +125,31 @@ class UserUpdate(BaseModel):
     diet: Optional[str] = None
     allergens: Optional[List[str]] = None
     default_budget: Optional[int] = Field(None, gt=0)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v):
+        if v is not None:
+            v = v.strip()
+            if len(v) < 2 or len(v) > 50:
+                raise ValueError("Name must be between 2 and 50 characters")
+            if not re.search(r'[A-Za-z]', v):
+                raise ValueError("Name must contain at least one letter")
+            if not re.match(r'^[A-Za-z0-9 ._-]+$', v):
+                raise ValueError("Name contains invalid characters")
+        return v
+
+    @field_validator("address")
+    @classmethod
+    def validate_address(cls, v):
+        if v is not None:
+            v = v.strip()
+            if len(v) < 4:
+                raise ValueError("Address must be at least 4 characters long")
+            if is_suspicious_address(v):
+                raise ValueError("Suspicious address detected")
+            return v
+        return v
 
 class UserOut(UserBase):
     id: int
