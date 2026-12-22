@@ -88,6 +88,10 @@ class CartOut(BaseModel):
     budget_exceeded: bool = False
     requires_high_value_reconfirm: bool = False
     warnings: List[str] = []
+    message: Optional[str] = None
+
+class SearchRestaurantsOut(BaseModel):
+    restaurants: List[RestaurantOut]
 
 class OrderPreviewOut(BaseModel):
     confirmation_id: str

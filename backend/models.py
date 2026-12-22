@@ -98,3 +98,15 @@ class ConfirmationToken(Base):
     high_value_confirmed = Column(Boolean, default=False)
     
     user = relationship("User", back_populates="confirmation_tokens")
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    session_id = Column(String, index=True, nullable=False)
+    role = Column(String, nullable=False) # system, user, assistant, tool
+    content = Column(Text, nullable=True)
+    tool_calls_json = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User")

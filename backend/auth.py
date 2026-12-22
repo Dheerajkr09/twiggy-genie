@@ -2,14 +2,14 @@ import bcrypt
 import jwt
 from datetime import datetime, timedelta
 from typing import Optional, List
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Query, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import User
 from backend.config import settings
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 CITY_CENTROIDS = {
     "bengaluru": {"lat": 12.9680, "lng": 77.5871},
@@ -52,21 +52,39 @@ def normalize_diet(diet: str) -> str:
 def normalize_allergens(allergens: List[str]) -> List[str]:
     return [a.lower().strip() for a in allergens]
 
-async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+async def get_current_user(
+    request: Request,
+    db: Session = Depends(get_db)
+) -> User:
+    # 1. Try header
+    auth_header = request.headers.get("Authorization")
+    token = None
+    if auth_header and auth_header.startswith("Bearer "):
+        token = auth_header.split(" ")[1]
+    
+    # 2. Try query param
+    if not token:
+        token = request.query_params.get("token")
+    
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    
+    if not token:
+        raise credentials_exception
+    
     try:
         payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.ALGORITHM])
         user_id: str = payload.get("sub")
         if user_id is None:
             raise credentials_exception
-    except jwt.PyJWTError:
+        parsed_uid = int(user_id)
+    except (jwt.PyJWTError, ValueError, TypeError):
         raise credentials_exception
-    
-    user = db.query(User).filter(User.id == int(user_id)).first()
+
+    user = db.query(User).filter(User.id == parsed_uid).first()
     if user is None:
         raise credentials_exception
     return user
