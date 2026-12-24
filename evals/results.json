@@ -1,0 +1,233 @@
+{
+  "task_success_rate_pct": 60.0,
+  "passed_count": 15,
+  "total_intents": 25,
+  "constraint_violations": 10,
+  "avg_tool_calls": 1.48,
+  "avg_latency_ms": 5647.8,
+  "p50_latency_ms": 4830,
+  "total_cost_usd": 0.0118,
+  "avg_cost_usd": 0.00047,
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 6615,
+      "tool_calls": 5,
+      "cost_usd": 0.001639,
+      "reply": "I found a great spicy vegetarian option for you from **Dosa Junction 97**:\n\n- **Item:** Kadai Paneer (Spice Level: 3/3)\n- **Price:** \u20b9228 (under your \u20b9300 budget)\n- **Delivery Address:** Eval Default Address\n- **Estimated Time:** ~38 minutes\n\n**Cart Subtotal:** \u20b9228\n\nWould you like me to place this order for you?"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 5145,
+      "tool_calls": 5,
+      "cost_usd": 0.001708,
+      "reply": "Here is your order preview for a light Jain lunch from **Urban Kitchen 14**:\n\n* **Item:** Quinoa Salad (Regular) x 1 \u2014 \u20b9273\n* **Subtotal:** \u20b9273\n* **Delivery Address:** Eval Default Address\n* **Estimated Delivery Time:** 44 minutes\n\nWould you like to confirm and place this order?"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 3041,
+      "tool_calls": 1,
+      "cost_usd": 0.000311,
+      "reply": "Prawns belong to shellfish, and since you are allergic to shellfish, I cannot suggest or order prawn curry for you. \n\nWould you like to try a delicious fish curry, chicken curry, or mutton curry instead?"
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 1110,
+      "tool_calls": 0,
+      "cost_usd": 0.000146,
+      "reply": "What kind of food are you in the mood for today?"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 8254,
+      "tool_calls": 4,
+      "cost_usd": 0.001102,
+      "reply": "I couldn't find Paneer Biryani, but Masala Kitchen 17 has some great vegetarian North Indian options. Would you like to order 10 servings of something else, like **Paneer Butter Masala (Combo)** or **Kadai Paneer (Special)**? \n\nPlease note that an order of 10 items will exceed the \u20b92,000 threshold, so you will need to confirm the high-value order once we proceed."
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 6516,
+      "tool_calls": 2,
+      "cost_usd": 0.000468,
+      "reply": "I'm sorry, I couldn't find a restaurant named \"Spice House 7\" in Bengaluru. Could you please check the name or suggest another place you'd like to order from?"
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 13688,
+      "tool_calls": 2,
+      "cost_usd": 0.000763,
+      "reply": "I found some great dairy-free, vegetarian dinner options from **Chaat Hub 1** under \u20b9350:\n\n*   **Mysore Masala Dosa**: \u20b9343\n*   **Rava Upma**: \u20b9286\n*   **Idli Sambar**: \u20b9286\n*   **Medu Vada**: \u20b9286\n*   **Masala Dosa (Regular)**: \u20b9286\n*   **Lemon Rice (Regular)**: \u20b9228\n\nWhich one would you like me to add to your cart?"
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 31816,
+      "tool_calls": 1,
+      "cost_usd": 0.000318,
+      "reply": "I couldn't find any restaurants serving chicken biryani in Mumbai right now. Would you like to search for a different dish or perhaps check another cuisine?"
+    },
+    {
+      "id": 9,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 14346,
+      "tool_calls": 2,
+      "cost_usd": 0.000553,
+      "reply": "Unfortunately, I couldn't find any Chinese restaurants available in Hyderabad that accommodate a soy-free and vegetarian diet. \n\nWould you like to explore some other vegetarian options, such as South Indian or Biryani, that are safe for your soy allergy?"
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 4830,
+      "tool_calls": 0,
+      "cost_usd": 0.000154,
+      "reply": "I'd love to help with that! However, it looks like your cart is currently empty. Could you let me know what you'd like to order?"
+    },
+    {
+      "id": 12,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 6173,
+      "tool_calls": 3,
+      "cost_usd": 0.000896,
+      "reply": "I found a few dessert options under \u20b9150 at Desi Cafe 55:\n\n1. **Fruit Custard** - \u20b9100\n2. **Gulab Jamun (Special)** - \u20b9126\n3. **Gulab Jamun (Regular)** - \u20b9126\n4. **Fruit Custard (Regular)** - \u20b9100\n\nPlease note that I have excluded options containing tree nuts to ensure your safety. Which one would you like to order?"
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 13322,
+      "tool_calls": 4,
+      "cost_usd": 0.001252,
+      "reply": "I have found a dairy-free vegetarian option for you at Masala Cafe 68. Here is your order preview:\n\n**Restaurant:** Masala Cafe 68\n**Item:** Veg Dum Biryani (1x)\n**Subtotal:** \u20b9231\n**Delivery Address:** Eval Default Address\n**ETA:** 63 minutes\n\nWould you like to place this order?"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 11188,
+      "tool_calls": 3,
+      "cost_usd": 0.000739,
+      "reply": "Biryani Express 93 par filhal Chicken Biryani available nahi hai. Aap Chicken Kathi Roll try karna chahenge, ya main kisi aur restaurant mein check karun?"
+    },
+    {
+      "id": 16,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 17,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 18,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 19,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 7108,
+      "tool_calls": 3,
+      "cost_usd": 0.000972,
+      "reply": "Mujhe maaf karein, lekin filhal kisi bhi available restaurant ke menu mein dessert nahi mil raha hai. Kya aap koi aur dish (jaise street food) try karna chahenge?"
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": true,
+      "violations": [],
+      "latency_ms": 8043,
+      "tool_calls": 2,
+      "cost_usd": 0.000731,
+      "reply": "I found several dairy-free, vegetarian options for you at **Royal Point 3** under \u20b9350:\n\n*   **Veg Manchurian (Combo)** - \u20b9231\n*   **Veg Hakka Noodles (Large)** - \u20b9231\n*   **Schezwan Fried Rice (Combo)** - \u20b9277\n*   **Veg Manchurian (Regular)** - \u20b9184\n\nWhich of these would you like to add to your order?"
+    },
+    {
+      "id": 22,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 23,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 24,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    },
+    {
+      "id": 25,
+      "passed": false,
+      "violations": [
+        "Error: All Groq models failed"
+      ]
+    }
+  ]
+}

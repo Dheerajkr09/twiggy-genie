@@ -12,6 +12,7 @@ from backend.auth import get_current_user
 from backend.database import get_db
 from backend.models import ChatMessage, Order, User
 from backend.simulator import sync_order_status
+from backend.context_helper import get_context_context
 
 router = APIRouter(prefix="/api", tags=["Agent"])
 
@@ -101,3 +102,8 @@ async def order_tracker_stream(
             await asyncio.sleep(2)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+@router.get("/suggestions/context")
+async def get_suggestions_context(user: User = Depends(get_current_user)):
+    return await get_context_context(user)

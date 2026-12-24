@@ -1,20 +1,84 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
-import { chatStream, getChatHistory } from '../api';
+import { Send, Bot, User, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, RotateCcw, CloudRain, Sun, Cloud, Thermometer, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
+import { chatStream, getChatHistory, getContextSuggestion } from '../api';
 
 const SUGGESTIONS = [
   "Spicy veg under ₹300 in 30 mins",
   "Light Jain lunch",
+  "Kuch teekha veg 300 ke andar bhejo",
+  "Do plate kar do",
+  "Mera usual manga do",
   "Make it two",
-  "Order my usual",
-  "What's good in Indiranagar?"
+  "Order my usual"
 ];
 
 export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [context, setContext] = useState(null);
+  const [isListening, setIsListening] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [speakEnabled, setSpeakEnabled] = useState(false);
+  const speakEnabledRef = useRef(false);
   const scrollRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    speakEnabledRef.current = speakEnabled;
+  }, [speakEnabled]);
+
+  useEffect(() => {
+    loadContext();
+    initSpeech();
+  }, []);
+
+  const loadContext = async () => {
+    try {
+      const data = await getContextSuggestion();
+      setContext(data);
+    } catch (err) {
+      console.error("Context load error", err);
+    }
+  };
+
+  const initSpeech = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      setSpeechSupported(true);
+      const rec = new SpeechRecognition();
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.lang = 'en-IN';
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        setInput(text);
+        setIsListening(false);
+      };
+      rec.onerror = () => setIsListening(false);
+      rec.onend = () => setIsListening(false);
+      recognitionRef.current = rec;
+    }
+  };
+
+  const toggleListening = () => {
+    if (!recognitionRef.current) return;
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      setIsListening(true);
+      recognitionRef.current.start();
+    }
+  };
+
+  const speakReply = (text) => {
+    if (!speakEnabledRef.current || !window.speechSynthesis || !text) return;
+    window.speechSynthesis.cancel();
+    const cleanText = text.replace(/\*\*|`|#|_/g, '');
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'en-IN';
+    window.speechSynthesis.speak(utterance);
+  };
 
   useEffect(() => {
     if (sessionId) {
@@ -112,6 +176,7 @@ export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
           assistantMsg.metrics = data.usage;
           setMessages(prev => [...prev.slice(0, -1), { ...assistantMsg }]);
           setLoading(false);
+          speakReply(assistantMsg.text);
         }
       });
     } catch (err) {
@@ -149,6 +214,25 @@ export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
 
   return (
     <div className="flex flex-col h-full bg-white relative">
+      {context && (
+        <div 
+          onClick={() => handleSend(context.suggested_prompt)}
+          className="mx-4 mt-2 p-3 bg-gradient-to-r from-twiggy-orange/10 to-orange-400/10 border border-twiggy-orange/20 rounded-xl flex items-center justify-between cursor-pointer hover:shadow-md transition-all group shrink-0"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-twiggy-orange shadow-sm">
+              {context.weather === 'Rainy' ? <CloudRain size={20} /> : (context.weather === 'Clear' ? <Sun size={20} /> : <Cloud size={20} />)}
+            </div>
+            <div>
+              <div className="text-xs font-bold text-gray-800">{context.greeting}! It's {context.weather} in {context.city}</div>
+              <div className="text-[10px] text-gray-500 italic group-hover:text-twiggy-orange transition-colors">"{context.suggested_prompt}"</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 text-twiggy-orange font-bold text-xs">
+             <Thermometer size={14} /> {context.temperature_c !== null ? `${context.temperature_c}°C` : '--'}
+          </div>
+        </div>
+      )}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -211,12 +295,31 @@ export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); handleSend(); }} className="flex gap-2">
-          <input 
-            type="text" placeholder="Ask for food, restaurants, or your cart..."
-            className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-twiggy-orange/20 focus:border-twiggy-orange"
-            value={input} onChange={e => setInput(e.target.value)}
-            disabled={loading}
-          />
+          <button
+            type="button"
+            onClick={() => setSpeakEnabled(!speakEnabled)}
+            className={`p-3 rounded-xl border transition-colors ${speakEnabled ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-white border-gray-200 text-gray-400'}`}
+            title={speakEnabled ? "Voice Output ON" : "Voice Output OFF"}
+          >
+            {speakEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </button>
+          <div className="relative flex-1">
+            <input 
+              type="text" placeholder="Ask for food, restaurants, or your cart..."
+              className="w-full border border-gray-200 rounded-xl pl-4 pr-12 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-twiggy-orange/20 focus:border-twiggy-orange"
+              value={input} onChange={e => setInput(e.target.value)}
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={toggleListening}
+              disabled={!speechSupported || loading}
+              className={`absolute right-2 top-1.5 p-2 rounded-lg transition-colors ${isListening ? 'bg-red-50 text-red-500 animate-pulse' : (speechSupported ? 'text-gray-500 hover:bg-gray-100 hover:text-twiggy-orange' : 'text-gray-300 cursor-not-allowed')}`}
+              title={!speechSupported ? "Voice input not supported in this browser" : (isListening ? "Stop listening" : "Voice Input (English / Hinglish)")}
+            >
+              {speechSupported ? <Mic size={20} /> : <MicOff size={20} />}
+            </button>
+          </div>
           <button 
             type="submit" disabled={loading || !input.trim()}
             className="bg-twiggy-orange text-white p-3 rounded-xl hover:bg-orange-600 disabled:opacity-50 transition-colors shadow-md"

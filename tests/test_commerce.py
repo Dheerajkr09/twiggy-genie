@@ -278,3 +278,24 @@ def test_reused_confirmation_id(eval_token):
     resp = client.post("/api/orders", json={"confirmation_id": conf_id}, headers=headers)
     assert resp.status_code == 400
     assert "already been used" in resp.json()["detail"]
+
+def test_search_restaurants_by_dish_name(eval_token):
+    headers = {"Authorization": f"Bearer {eval_token}"}
+    
+    db = TestingSessionLocal()
+    # 1. Test Search by Dish Name
+    dish = db.query(Dish).first()
+    dish_name = dish.name
+    resp = client.get(f"/api/restaurants?query={dish_name}", headers=headers)
+    assert resp.status_code == 200
+    results = resp.json()
+    assert any(r["id"] == dish.restaurant_id for r in results)
+
+    # 2. Test Search by Cuisine
+    rest = db.query(Restaurant).filter(Restaurant.cuisine.isnot(None)).first()
+    if rest:
+        resp = client.get(f"/api/restaurants?query={rest.cuisine}", headers=headers)
+        assert resp.status_code == 200
+        results_c = resp.json()
+        assert any(r["id"] == rest.id for r in results_c)
+    db.close()

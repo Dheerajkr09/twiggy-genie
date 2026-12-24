@@ -49,7 +49,14 @@ def search_restaurants(db: Session, user: User, city: str = None, cuisine: str =
     # max_price filter will be applied during the loop to check actual dish prices
         
     if query:
-        q = q.filter(or_(Restaurant.name.ilike(f"%{query}%"), Restaurant.id.ilike(f"%{query}%")))
+        q = q.filter(
+            or_(
+                Restaurant.name.ilike(f"%{query}%"),
+                Restaurant.id.ilike(f"%{query}%"),
+                Restaurant.cuisine.ilike(f"%{query}%"),
+                Restaurant.dishes.any(Dish.name.ilike(f"%{query}%"))
+            )
+        )
 
     all_rests = q.all()
     results = []

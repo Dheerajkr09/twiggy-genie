@@ -34,6 +34,7 @@ export const apiFetch = async (endpoint, options = {}) => {
 };
 
 export const getChatHistory = (sessionId) => apiFetch(`/chat/history?session_id=${sessionId}`);
+export const getContextSuggestion = () => apiFetch('/suggestions/context');
 
 export const chatStream = async (message, sessionId, onChunk) => {
   const token = localStorage.getItem('token');
