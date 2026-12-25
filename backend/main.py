@@ -9,11 +9,12 @@ from backend.commerce_routes import router as commerce_router
 from backend.agent_routes import router as agent_router
 from backend.database import engine, Base, SessionLocal
 from backend.models import User, Restaurant
+import inspect
 from backend.mcp_server import mcp_server, current_user_id
 from mcp.server.transport_security import TransportSecuritySettings
 import jwt
 from backend.config import settings
-from sqlalchemy import text, inspect
+from sqlalchemy import text, inspect as sa_inspect
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -22,7 +23,7 @@ def migrate_db():
     # Simple idempotent migration to add 'name' column to 'users' table
     with engine.connect() as conn:
         try:
-            inspector = inspect(engine)
+            inspector = sa_inspect(engine)
             columns = [col["name"] for col in inspector.get_columns("users")]
             if "name" not in columns:
                 conn.execute(text("ALTER TABLE users ADD COLUMN name VARCHAR"))
@@ -50,12 +51,17 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Twiggy Genie API", lifespan=lifespan)
 
-# MCP app configuration
-mcp_app = mcp_server.streamable_http_app(
-    streamable_http_path="/mcp",
-    stateless_http=True,
-    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False)
-)
+# MCP app configuration (works seamlessly across both mcp 1.x FastMCP and mcp 2.x MCPServer)
+_http_app_kwargs = {}
+_http_params = inspect.signature(mcp_server.streamable_http_app).parameters
+if "streamable_http_path" in _http_params:
+    _http_app_kwargs["streamable_http_path"] = "/mcp"
+if "stateless_http" in _http_params:
+    _http_app_kwargs["stateless_http"] = True
+if "transport_security" in _http_params:
+    _http_app_kwargs["transport_security"] = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+
+mcp_app = mcp_server.streamable_http_app(**_http_app_kwargs)
 
 @app.middleware("http")
 async def mcp_auth_middleware(request: Request, call_next):

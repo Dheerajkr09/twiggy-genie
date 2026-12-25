@@ -2,7 +2,8 @@
 
 > **AccioJob India AI Open · Round 2 · AI Engineer (Build)**  
 > **Repository:** https://github.com/Dheerajkr09/twiggy-genie  
-> **Live App URL:** _Pending Day 5 cloud deployment — runs locally end-to-end via single-origin FastAPI server (see [Quick Start](#quick-start))_
+> **Live App URL:** https://dheerajkr-twiggy-genie.hf.space _(Hugging Face Spaces + Neon PostgreSQL · verified live in Incognito)_  
+> **Remote MCP Endpoint:** `https://dheerajkr-twiggy-genie.hf.space/mcp` _(Streamable HTTP + per-user Bearer auth)_
 
 Twiggy Genie is a production-structured AI food ordering platform exposing Twiggy's commerce backend as an authenticated **Remote MCP server (Streamable HTTP)** at `/mcp`, paired with a **streaming React + Tailwind Genie agent** that calls the exact same 8 MCP tools and enforces every safety, dietary, allergen, anti-injection, and checkout rule deterministically in Python code.
 
@@ -11,7 +12,7 @@ Twiggy Genie is a production-structured AI food ordering platform exposing Twigg
 ## Why This Implementation Stands Out
 
 1. **Deterministic Guardrails in Code (`backend/guardrails.py`, `backend/commerce.py`):** Safety checks are never left solely to LLM prompts. Allergen overlap, the 4-tier `diet` vs `veg_type`/`jain_friendly` matrix, closed-restaurant blocking, 3-layer prompt-injection defense, SHA-256 `cart_snapshot_hash`-bound `confirmation_id` tokens (5-min TTL, single-use), and `> ₹2,000` second confirmation (`confirm_high_value=True`) are strictly enforced in backend code.
-2. **True Shared MCP Architecture (`backend/mcp_server.py`):** `GenieAgent` invokes the official `mcp` Python SDK (`MCPServer("twiggy_genie")`) via `mcp_server.call_tool(...)` using `ContextVar` (`current_user_id`, `active_db_session`) — guaranteeing identical validation whether requests arrive from the Web UI or external MCP clients like **MCP Inspector**, **Claude Desktop**, or **Cursor**.
+2. **True Shared MCP Architecture (`backend/mcp_server.py`):** `GenieAgent` invokes the official `mcp` Python SDK (`MCPServer` / `FastMCP` dual compatibility across `mcp 1.x` & `2.x`) via `mcp_server.call_tool(...)` using `ContextVar` (`current_user_id`, `active_db_session`) — guaranteeing identical validation whether requests arrive from the Web UI or external MCP clients like **MCP Inspector**, **Claude Desktop**, or **Cursor**.
 3. **Multi-Provider LLM Resilience (`backend/agent.py`):** Async non-blocking tool loop across Google Gemini (`gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite` -> `gemini-3.7-flash`) with automatic Groq fallback (`qwen/qwen3.8-27b` -> `openai/gpt-oss-20b` -> `openai/gpt-oss-120b`), rate-limit cooldowns, and cross-provider tool history normalization (`_build_gemini_contents`).
 4. **Live Bonus Capabilities:** **Hinglish** intent understanding & response matching, **IST Time + Live Open-Meteo Weather** contextual suggestions (`GET /api/suggestions/context`), and browser **Voice Ordering** (Web Speech API `en-IN` microphone input + `speechSynthesis` reply readout).
 
@@ -74,14 +75,16 @@ cd ..
 python -m backend.seed
 ```
 
-### 4. Run Unified Server (UI + REST + Remote `/mcp`)
+### 4. Run Unified Server Locally (UI + REST + Remote `/mcp`)
 ```bash
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
-- **Genie Web App:** `http://127.0.0.1:8000`
-- **Health Check:** `http://127.0.0.1:8000/api/health` (`{"status": "ok"}`)
-- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
-- **Remote MCP Endpoint:** `http://127.0.0.1:8000/mcp`
+- **Genie Web App:** https://dheerajkr-twiggy-genie.hf.space _(Live)_ · `http://127.0.0.1:8000` _(Local)_
+- **Health Check:** `https://dheerajkr-twiggy-genie.hf.space/api/health` (`{"status": "ok"}`)
+- **Swagger API Docs:** `https://dheerajkr-twiggy-genie.hf.space/docs`
+- **Remote MCP Endpoint:** `https://dheerajkr-twiggy-genie.hf.space/mcp`
+
+> **Production Stack (`app.py`, `backend/database.py`, `backend/config.py`):** Deployed single-origin on **Hugging Face Spaces** backed by **Neon PostgreSQL (`postgresql+psycopg://`, pooled via `pool_pre_ping` & `prepare_threshold=None`)**, seeding 120 restaurants and 3,000 dishes idempotently on startup (`Gradio` mounted cleanly at `/gradio`).
 
 ---
 
@@ -93,7 +96,7 @@ To preserve strict per-user isolation, no shared hardcoded user accounts are pre
 Every call creates an isolated synthetic user seeded with valid city-centroid coordinates and returns a Bearer token usable across both REST endpoints and `/mcp`:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/eval/token \
+curl -X POST https://dheerajkr-twiggy-genie.hf.space/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -102,6 +105,7 @@ curl -X POST http://127.0.0.1:8000/api/eval/token \
     "budget": 500
   }'
 ```
+_(Replace base URL with `http://127.0.0.1:8000` when testing locally.)_
 Response:
 ```json
 {
@@ -110,7 +114,7 @@ Response:
 ```
 
 ### Option B: Interactive Web UI (Sign Up -> Log In)
-1. Open `http://127.0.0.1:8000` and switch to the **Sign Up** tab.
+1. Open https://dheerajkr-twiggy-genie.hf.space (or `http://127.0.0.1:8000`) and switch to the **Sign Up** tab.
 2. Create an account (e.g., `Test Rider` / `Bengaluru` / valid password with 8+ chars, upper/lower/number/special character and no whitespace) — after signup, the app redirects to **Log In** for credential verification.
 3. Updating City, Diet, Allergens, or Budget in **Profile** dynamically updates coordinates, cart budget checks, suggestion chips, and live Hyderabad/Bengaluru/etc. Open-Meteo weather banners without reloading.
 
@@ -123,7 +127,7 @@ The Remote MCP server implements **Streamable HTTP** (`stateless_http=True`, mou
 ### 1. MCP Inspector
 First fetch a token from `/api/eval/token`, then launch the official inspector:
 ```bash
-npx @modelcontextprotocol/inspector --url http://127.0.0.1:8000/mcp --header "Authorization: Bearer <TOKEN>"
+npx @modelcontextprotocol/inspector --url https://dheerajkr-twiggy-genie.hf.space/mcp --header "Authorization: Bearer <TOKEN>"
 ```
 
 ### 2. Claude Desktop / Cursor MCP Config
@@ -131,7 +135,7 @@ npx @modelcontextprotocol/inspector --url http://127.0.0.1:8000/mcp --header "Au
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "http://127.0.0.1:8000/mcp",
+      "url": "https://dheerajkr-twiggy-genie.hf.space/mcp",
       "headers": {
         "Authorization": "Bearer <TOKEN>"
       }
@@ -214,7 +218,7 @@ This project was built solo within the 5-day competition window (`21–25 Dec 20
 | Tool | How It Was Used | Human Verification & Ownership |
 | --- | --- | --- |
 | **JetBrains PyCharm + Junie AI Ultimate** | Initial scaffolding of FastAPI routes, SQLAlchemy models, React/Tailwind components, and iterative test creation | Reviewed every generated file; rejected unsafe shortcuts; added strict auth input validation & isolated test DB overrides |
-| **Google Antigravity (Gemini)** | Spec decomposition, live MCP/eval root-cause debugging (`thought_signature`, dish search, rate-limit backoff), reactive profile/weather/budget UI fixes, Chrome E2E verification, and documentation review | Directed architecture boundaries, manually tested UI flows on live `uvicorn`, audited git history for zero secrets, and verified all 42 `pytest` assertions |
+| **Google Antigravity (Gemini)** | Spec decomposition, live MCP/eval root-cause debugging (`thought_signature`, dish search, rate-limit backoff), reactive profile/weather/budget UI fixes, Hugging Face + Neon deployment & Incognito E2E verification, and documentation review | Directed architecture boundaries, verified UI & Incognito flows on live deployment, audited git history for zero secrets, and verified all 42 `pytest` assertions |
 
 ---
 

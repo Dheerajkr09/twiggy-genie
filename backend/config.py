@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=str(env_path), extra="ignore")
 
     def normalize_db_url(self):
-        url = self.DATABASE_URL
+        url = (self.DATABASE_URL or "").strip().strip('"').strip("'")
+        if not url:
+            return "sqlite:///./twiggy_genie.db"
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql+psycopg://", 1)
         elif url.startswith("postgresql://") and "+psycopg" not in url:

@@ -1,7 +1,15 @@
 import contextvars
+import inspect
 from typing import Literal, Optional, Tuple
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+try:
+    from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+    HAS_MCP_V2 = True
+except ImportError:
+    from mcp.server.fastmcp import FastMCP as MCPServer
+    from mcp.server.fastmcp.exceptions import ToolError
+    HAS_MCP_V2 = False
+from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.orm import Session
 from backend.database import SessionLocal
 from backend.models import User
@@ -23,7 +31,17 @@ from backend.schemas import (
 current_user_id: contextvars.ContextVar[int] = contextvars.ContextVar("current_user_id")
 active_db_session: contextvars.ContextVar[Optional[Session]] = contextvars.ContextVar("active_db_session", default=None)
 
-mcp_server = MCPServer("twiggy_genie")
+_TRANSPORT_SECURITY = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+_server_kwargs = {}
+_init_params = inspect.signature(MCPServer.__init__).parameters
+if "stateless_http" in _init_params:
+    _server_kwargs["stateless_http"] = True
+if "streamable_http_path" in _init_params:
+    _server_kwargs["streamable_http_path"] = "/mcp"
+if "transport_security" in _init_params:
+    _server_kwargs["transport_security"] = _TRANSPORT_SECURITY
+
+mcp_server = MCPServer("twiggy_genie", **_server_kwargs)
 
 
 def get_db_user() -> Tuple[Session, User, bool]:

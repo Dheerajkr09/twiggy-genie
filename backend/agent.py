@@ -9,7 +9,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 import httpx
 from google import genai
 from google.genai import types
-from mcp.server.mcpserver.exceptions import ToolError
+from backend.mcp_server import ToolError
 from sqlalchemy.orm import Session
 
 from backend.commerce import view_cart
@@ -80,10 +80,30 @@ def get_preference_memory(db: Session, user_id: int) -> str:
     return " | ".join(summaries)
 
 
+def _tool_input_schema(tool: Any) -> Any:
+    """Read tool JSON schema across both mcp 2.x (input_schema) and mcp 1.x (inputSchema)."""
+    return getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None) or {"type": "object", "properties": {}}
+
+
 def _extract_mcp_result(raw_result: Any) -> Tuple[bool, Any]:
-    """Normalize mcp 2.4.0 CallToolResult (or dict) into (is_error, json_payload)."""
-    is_error = bool(getattr(raw_result, "is_error", False))
-    structured = getattr(raw_result, "structured_content", None)
+    """Normalize mcp 2.x CallToolResult or mcp 1.x FastMCP tuple/list into (is_error, payload)."""
+    # mcp 1.x FastMCP.call_tool can return (content_blocks, structured_dict)
+    if isinstance(raw_result, tuple) and len(raw_result) == 2:
+        blocks, structured = raw_result
+        if isinstance(structured, dict):
+            return False, structured
+        raw_result = blocks
+
+    if isinstance(raw_result, list):
+        text_parts = [getattr(c, "text", str(c)) for c in raw_result]
+        joined = "\n".join(text_parts)
+        try:
+            return False, json.loads(joined)
+        except Exception:
+            return False, joined
+
+    is_error = bool(getattr(raw_result, "is_error", getattr(raw_result, "isError", False)))
+    structured = getattr(raw_result, "structured_content", getattr(raw_result, "structuredContent", None))
     if structured is not None:
         return is_error, structured
 
@@ -149,7 +169,7 @@ class GenieAgent:
             types.FunctionDeclaration(
                 name=t.name,
                 description=t.description or t.name,
-                parameters_json_schema=t.input_schema,
+                parameters_json_schema=_tool_input_schema(t),
             )
             for t in mcp_tools
         ]
@@ -329,7 +349,7 @@ class GenieAgent:
                 "function": {
                     "name": t.name,
                     "description": t.description or t.name,
-                    "parameters": t.input_schema,
+                    "parameters": _tool_input_schema(t),
                 },
             }
             for t in mcp_tools
