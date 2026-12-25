@@ -35,7 +35,7 @@ async def fetch_weather(lat: float, lng: float) -> Optional[Dict[str, Any]]:
 
     url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lng}&current_weather=true"
     try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
+        async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.get(url)
             if resp.status_code == 200:
                 weather_data = resp.json().get("current_weather", {})
@@ -45,28 +45,32 @@ async def fetch_weather(lat: float, lng: float) -> Optional[Dict[str, Any]]:
         pass
     return None
 
-def get_suggested_prompt(time_slot: str, weather_code: Optional[int], temp: Optional[float], diet: str) -> str:
+def get_suggested_prompt(time_slot: str, weather_code: Optional[int], temp: Optional[float], diet: str, budget: Optional[int] = None) -> str:
     # Basic mapping: codes 61, 63, 65 are rain. 0 is clear.
     is_rainy = weather_code in [61, 63, 65, 80, 81, 82] if weather_code is not None else False
     is_cold = temp < 20 if temp is not None else False
     
     diet_prefix = "Vegetarian " if diet == "veg" else ("Jain " if diet == "jain" else "")
+    budget_suffix = f" under ₹{budget}" if budget else ""
     
     if is_rainy:
-        return f"Order some hot {diet_prefix}snacks for this rainy {time_slot}"
+        return f"Order some hot {diet_prefix}snacks{budget_suffix} for this rainy {time_slot}"
     if is_cold:
-        return f"Recommend some warm {diet_prefix}comfort food for {time_slot}"
+        return f"Recommend some warm {diet_prefix}comfort food{budget_suffix} for {time_slot}"
     
     if time_slot == "Breakfast":
-        return f"What's a healthy {diet_prefix}breakfast today?"
+        return f"What's a healthy {diet_prefix}breakfast{budget_suffix} today?"
     if time_slot == "Lunch":
-        return f"Suggest a fulfilling {diet_prefix}lunch under 400"
+        lunch_cap = budget or 400
+        return f"Suggest a fulfilling {diet_prefix}lunch under ₹{lunch_cap}"
     if time_slot == "Evening Snacks":
+        if budget:
+            return f"Kuch light {diet_prefix}evening snack ₹{budget} ke andar order karo"
         return f"Kuch light {diet_prefix}evening snack order karo"
     if time_slot == "Dinner":
-        return f"Plan a nice {diet_prefix}dinner for me"
+        return f"Plan a nice {diet_prefix}dinner{budget_suffix} for me"
     
-    return f"I'm hungry, suggest some {diet_prefix}food for {time_slot}"
+    return f"I'm hungry, suggest some {diet_prefix}food{budget_suffix} for {time_slot}"
 
 async def get_context_context(user: Any) -> Dict[str, Any]:
     ist_now = get_ist_now()
@@ -75,6 +79,7 @@ async def get_context_context(user: Any) -> Dict[str, Any]:
     
     temp = weather.get("temperature") if weather else None
     code = weather.get("weathercode") if weather else None
+    budget = getattr(user, "default_budget", None)
     
     # Simple weather description
     weather_desc = "Clear"
@@ -82,7 +87,7 @@ async def get_context_context(user: Any) -> Dict[str, Any]:
         if code in [61, 63, 65, 80, 81, 82]: weather_desc = "Rainy"
         elif code > 0: weather_desc = "Cloudy"
 
-    suggested = get_suggested_prompt(time_slot, code, temp, user.diet)
+    suggested = get_suggested_prompt(time_slot, code, temp, user.diet, budget=budget)
     
     greeting = "Good Morning"
     if 12 <= ist_now.hour < 17: greeting = "Good Afternoon"
@@ -94,6 +99,7 @@ async def get_context_context(user: Any) -> Dict[str, Any]:
         "time_slot": time_slot,
         "weather": weather_desc,
         "temperature_c": temp,
+        "default_budget": budget,
         "greeting": greeting,
         "suggested_prompt": suggested
     }

@@ -88,3 +88,37 @@ async def test_weather_timeout_fallback(mock_get, auth_headers):
         assert data["weather"] == "Clear" # Default fallback
         assert data["temperature_c"] is None
         assert "dinner" in data["suggested_prompt"].lower()
+
+@pytest.mark.asyncio
+@patch("backend.context_helper.httpx.AsyncClient.get")
+async def test_profile_city_and_budget_updates_context(mock_get, auth_headers):
+    _WEATHER_CACHE.clear()
+    # Update profile city to Hyderabad and budget to 350
+    upd = client.put("/api/profile", json={"city": "Hyderabad", "default_budget": 350}, headers=auth_headers)
+    assert upd.status_code == 200
+    profile = upd.json()
+    assert profile["city"] == "Hyderabad"
+    assert profile["default_budget"] == 350
+    assert round(profile["lat"], 4) == 17.3892
+    assert round(profile["lng"], 4) == 78.4804
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "current_weather": {
+            "temperature": 28.4,
+            "weathercode": 0
+        }
+    }
+    mock_get.return_value = mock_resp
+
+    with patch("backend.context_helper.get_ist_now") as mock_time:
+        mock_time.return_value = datetime(2023, 1, 1, 13, 0) # Lunch time
+        resp = client.get("/api/suggestions/context", headers=auth_headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["city"] == "Hyderabad"
+        assert data["weather"] == "Clear"
+        assert data["temperature_c"] == 28.4
+        assert data["default_budget"] == 350
+        assert "350" in data["suggested_prompt"]

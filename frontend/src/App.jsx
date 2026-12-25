@@ -25,8 +25,10 @@ function App() {
         localStorage.setItem(key, sid);
       }
       setSessionId(sid);
+      return userData;
     } catch (err) {
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -56,13 +58,21 @@ function App() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
-      fetchProfile();
-      fetchCart();
-      restoreActiveOrder();
+      fetchProfile().then((userData) => {
+        if (userData) {
+          fetchCart();
+          restoreActiveOrder();
+        }
+      });
     } else {
       setLoading(false);
     }
   }, [fetchProfile, fetchCart, restoreActiveOrder]);
+
+  const handleProfileUpdated = useCallback(async () => {
+    await fetchProfile();
+    await fetchCart();
+  }, [fetchProfile, fetchCart]);
 
   const handleNewChat = () => {
     if (!user) return;
@@ -85,12 +95,13 @@ function App() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-gray-50">
-      <Header user={user} onUpdateProfile={fetchProfile} onNewChat={handleNewChat} />
+      <Header user={user} onUpdateProfile={handleProfileUpdated} onNewChat={handleNewChat} />
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         <main className="flex-1 overflow-hidden border-r">
           {sessionId && (
             <Chat 
               key={sessionId}
+              user={user}
               sessionId={sessionId} 
               onCartUpdate={fetchCart} 
               onOrderUpdate={(order) => setActiveOrder(order)}

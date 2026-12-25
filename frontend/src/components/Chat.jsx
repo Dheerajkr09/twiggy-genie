@@ -2,17 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, RotateCcw, CloudRain, Sun, Cloud, Thermometer, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { chatStream, getChatHistory, getContextSuggestion } from '../api';
 
-const SUGGESTIONS = [
-  "Spicy veg under ₹300 in 30 mins",
-  "Light Jain lunch",
-  "Kuch teekha veg 300 ke andar bhejo",
-  "Do plate kar do",
-  "Mera usual manga do",
-  "Make it two",
-  "Order my usual"
-];
-
-export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
+export default function Chat({ user, sessionId, onCartUpdate, onOrderUpdate }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,9 +19,23 @@ export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
   }, [speakEnabled]);
 
   useEffect(() => {
-    loadContext();
     initSpeech();
   }, []);
+
+  useEffect(() => {
+    loadContext();
+  }, [user?.city, user?.lat, user?.lng, user?.diet, user?.default_budget]);
+
+  const budgetLimit = user?.default_budget || 300;
+  const activeSuggestions = [
+    `Spicy veg under ₹${budgetLimit} in 30 mins`,
+    "Light Jain lunch",
+    `Kuch teekha veg ${budgetLimit} ke andar bhejo`,
+    "Do plate kar do",
+    "Mera usual manga do",
+    "Make it two",
+    "Order my usual"
+  ];
 
   const loadContext = async () => {
     try {
@@ -224,12 +228,15 @@ export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
               {context.weather === 'Rainy' ? <CloudRain size={20} /> : (context.weather === 'Clear' ? <Sun size={20} /> : <Cloud size={20} />)}
             </div>
             <div>
-              <div className="text-xs font-bold text-gray-800">{context.greeting}! It's {context.weather} in {context.city}</div>
+              <div className="text-xs font-bold text-gray-800">
+                {context.greeting}! It's {context.weather} in {context.city}
+                {context.temperature_c !== null && context.temperature_c !== undefined ? ` (${context.temperature_c}°C)` : ''}
+              </div>
               <div className="text-[10px] text-gray-500 italic group-hover:text-twiggy-orange transition-colors">"{context.suggested_prompt}"</div>
             </div>
           </div>
           <div className="flex items-center gap-1 text-twiggy-orange font-bold text-xs">
-             <Thermometer size={14} /> {context.temperature_c !== null ? `${context.temperature_c}°C` : '--'}
+             <Thermometer size={14} /> {context.temperature_c !== null && context.temperature_c !== undefined ? `${context.temperature_c}°C` : '--'}
           </div>
         </div>
       )}
@@ -285,7 +292,7 @@ export default function Chat({ sessionId, onCartUpdate, onOrderUpdate }) {
               <CheckCircle2 size={14} /> Yes, Place Order
             </button>
           )}
-          {SUGGESTIONS.map(s => (
+          {activeSuggestions.map(s => (
             <button 
               key={s} onClick={() => handleSend(s)}
               className="whitespace-nowrap px-4 py-1.5 rounded-full border border-gray-200 text-xs text-gray-600 hover:border-twiggy-orange hover:text-twiggy-orange transition-colors bg-white shadow-sm"

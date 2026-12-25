@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import ProfileModal from './ProfileModal';
-import MCPModal from './MCPModal';
 import PastOrdersModal from './PastOrdersModal';
-import { LogOut, User, Cpu, ClipboardList, MessageSquarePlus } from 'lucide-react';
+import { LogOut, User, ClipboardList, MessageSquarePlus } from 'lucide-react';
 
 export default function Header({ user, onUpdateProfile, onNewChat }) {
   const [showProfile, setShowProfile] = useState(false);
-  const [showMCP, setShowMCP] = useState(false);
   const [showOrders, setShowOrders] = useState(false);
 
   const handleLogout = () => {
@@ -50,14 +48,6 @@ export default function Header({ user, onUpdateProfile, onNewChat }) {
         </button>
 
         <button 
-          onClick={() => setShowMCP(true)}
-          className="flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-twiggy-orange transition-colors"
-        >
-          <Cpu size={18} />
-          <span className="hidden sm:inline">MCP</span>
-        </button>
-
-        <button 
           onClick={() => setShowProfile(true)}
           className="flex items-center gap-1 text-sm font-medium text-gray-600 hover:text-twiggy-orange transition-colors"
         >
@@ -82,7 +72,6 @@ export default function Header({ user, onUpdateProfile, onNewChat }) {
       </div>
 
       {showProfile && <ProfileModal user={user} onClose={() => setShowProfile(false)} onUpdate={onUpdateProfile} />}
-      {showMCP && <MCPModal user={user} onClose={() => setShowMCP(false)} />}
       {showOrders && <PastOrdersModal onClose={() => setShowOrders(false)} />}
     </header>
   );

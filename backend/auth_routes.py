@@ -88,11 +88,16 @@ def update_profile(user_in: UserUpdate, current_user: User = Depends(get_current
     if user_in.name is not None:
         current_user.name = user_in.name
     if user_in.city is not None:
-        old_city = current_user.city
-        current_user.city = user_in.city
-        # If city changed and lat/lng not provided, update to new city centroid
-        if old_city != user_in.city and user_in.lat is None and user_in.lng is None:
-            centroid = get_centroid(user_in.city)
+        cleaned_city = user_in.city.strip()
+        old_city = (current_user.city or "").strip()
+        current_user.city = cleaned_city
+        # If city changed (or coords missing) and lat/lng not provided, update to new city centroid
+        if user_in.lat is None and user_in.lng is None and (
+            old_city.lower() != cleaned_city.lower()
+            or current_user.lat is None
+            or current_user.lng is None
+        ):
+            centroid = get_centroid(cleaned_city)
             current_user.lat = centroid["lat"]
             current_user.lng = centroid["lng"]
             

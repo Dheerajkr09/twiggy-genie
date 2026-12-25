@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../api';
 import { X } from 'lucide-react';
 
@@ -9,9 +9,20 @@ const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 export default function ProfileModal({ user, onClose, onUpdate }) {
   const [formData, setFormData] = useState({ ...user });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setFormData({ ...user });
+  }, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    const parsedBudget = parseInt(formData.default_budget, 10);
+    if (!Number.isFinite(parsedBudget) || parsedBudget < 50) {
+      setError('Budget must be at least ₹50.');
+      return;
+    }
     setLoading(true);
     try {
       const payload = {
@@ -20,16 +31,16 @@ export default function ProfileModal({ user, onClose, onUpdate }) {
         address: formData.address,
         diet: formData.diet,
         allergens: formData.allergens,
-        default_budget: formData.default_budget
+        default_budget: parsedBudget
       };
       await apiFetch('/profile', {
         method: 'PUT',
         body: JSON.stringify(payload),
       });
-      onUpdate();
+      await onUpdate();
       onClose();
     } catch (err) {
-      alert(err.message);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -43,6 +54,7 @@ export default function ProfileModal({ user, onClose, onUpdate }) {
           <button onClick={onClose}><X size={20} /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          {error && <div className="bg-red-50 text-red-600 p-2.5 rounded text-xs font-medium">{error}</div>}
           <div className="space-y-1">
             <label className="text-xs font-bold text-gray-500 uppercase">Full Name</label>
             <input 
@@ -104,12 +116,27 @@ export default function ProfileModal({ user, onClose, onUpdate }) {
           <div className="space-y-1">
             <div className="flex justify-between items-center">
               <label className="text-xs font-bold text-gray-500 uppercase">Default Budget</label>
-              <span className="text-sm font-bold text-twiggy-orange">₹{formData.default_budget}</span>
+              <div className="flex items-center gap-1">
+                <span className="text-sm font-bold text-twiggy-orange">₹</span>
+                <input
+                  type="number"
+                  min="50"
+                  max="10000"
+                  step="50"
+                  className="w-24 border rounded px-2 py-0.5 text-sm font-bold text-twiggy-orange text-right"
+                  value={formData.default_budget ?? ''}
+                  onChange={e => setFormData({
+                    ...formData,
+                    default_budget: e.target.value === '' ? '' : parseInt(e.target.value, 10)
+                  })}
+                />
+              </div>
             </div>
             <input 
-              type="range" min="100" max="5000" step="100"
+              type="range" min="100" max="5000" step="50"
               className="w-full accent-twiggy-orange"
-              value={formData.default_budget} onChange={e => setFormData({...formData, default_budget: parseInt(e.target.value)})}
+              value={Math.min(5000, Math.max(100, Number(formData.default_budget) || 500))}
+              onChange={e => setFormData({...formData, default_budget: parseInt(e.target.value, 10)})}
             />
           </div>
 

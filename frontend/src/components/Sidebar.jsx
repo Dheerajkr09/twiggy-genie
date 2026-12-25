@@ -92,6 +92,7 @@ export default function Sidebar({ user, cart, onCartUpdate, activeOrder, onOrder
   const subtotal = cart?.subtotal || 0;
   const isHighValue = cart?.requires_high_value_reconfirm || subtotal > 2000;
   const budget = user?.default_budget || 2000;
+  const isBudgetExceeded = subtotal > budget;
 
   return (
     <div className="flex flex-col h-full bg-white">
@@ -148,11 +149,16 @@ export default function Sidebar({ user, cart, onCartUpdate, activeOrder, onOrder
             <ShoppingCart size={20} className="text-gray-400" />
             <h2 className="text-lg font-bold">Your Cart</h2>
           </div>
-          {cart?.items.length > 0 && (
-            <span className="text-[10px] bg-gray-100 px-2 py-1 rounded-full text-gray-500 font-bold">
-              {cart.items.length} ITEMS
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] bg-orange-50 px-2 py-1 rounded-full text-twiggy-orange font-bold border border-orange-100">
+              Budget: ₹{budget}
             </span>
-          )}
+            {cart?.items.length > 0 && (
+              <span className="text-[10px] bg-gray-100 px-2 py-1 rounded-full text-gray-500 font-bold">
+                {cart.items.length} ITEMS
+              </span>
+            )}
+          </div>
         </div>
 
         {!cart || cart.items.length === 0 ? (
@@ -188,7 +194,7 @@ export default function Sidebar({ user, cart, onCartUpdate, activeOrder, onOrder
             </div>
 
             <div className="pt-4 border-t space-y-3">
-              {cart.budget_exceeded && (
+              {isBudgetExceeded && (
                 <div className="bg-red-50 text-red-600 p-2 rounded text-[10px] font-bold flex items-center gap-2 border border-red-100">
                   <AlertTriangle size={14} /> BUDGET EXCEEDED! (Limit: ₹{budget})
                 </div>
